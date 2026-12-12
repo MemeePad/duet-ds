@@ -1,0 +1,12 @@
+*.nds
+*.srl
+*.dsv
+*.sav
+*.ds[0-9]
+bios*.bin
+firmware*.bin
+.env
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
