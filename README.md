@@ -1,5 +1,7 @@
 # Duet DS
 
+[![JavaScript](https://img.shields.io/badge/JavaScript-ES_Modules-F7DF1E)](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules) [![WebAssembly](https://img.shields.io/badge/WebAssembly-DeSmuME-654FF0)](https://desmume.org/) [![PWA](https://img.shields.io/badge/PWA-Offline-5A0FC8)](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps) [![GitHub Pages](https://img.shields.io/badge/Hosted_on-GitHub_Pages-222222)](https://memeepad.github.io/duet-ds/) [![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue)](LICENSE)
+
 **An installable Nintendo DS emulator for the browser, with cloud saves across all your devices.**
 
 Emulator saves are normally tied to a single device. For long games like Pokémon titles and Pokémon romhacks, switching between a phone on the go and a PC at home means moving save files around by hand.
