@@ -8,23 +8,41 @@ Duet keeps your progress the same on every device. It runs as a web app that can
 
 There's no backend and no account system. The app is a set of static files hosted on GitHub Pages, and all data stays between the browser and the user's own repository.
 
+<p align="center">
+  <img src="screenshots/iphone-shelf.png" width="240" alt="Cartridge shelf on iPhone">
+  <img src="screenshots/iphone-ingame.png" width="240" alt="In-game on iPhone with the controls at the bottom">
+  <img src="screenshots/iphone-controls-middle.png" width="240" alt="In-game on iPhone with the controls between the screens">
+</p>
+
 ## How it works
 
-**The emulator** is [DeSmuME](https://desmume.org/) compiled to WebAssembly. Duet runs it inside a touch-first interface: the screens stack when the phone is upright and sit side by side when it's turned, and the on-screen controls are big enough to play on a small screen. Keyboards and controllers (DualShock, DualSense and other standard pads) work too.
+**Emulation** runs [DeSmuME](https://desmume.org/) compiled to WebAssembly, entirely in the browser. The layout adapts to the device: screens are stacked in portrait and side by side in landscape, with on-screen controls sized for touch. Keyboard (with rebindable keys) and standard controllers such as DualShock and DualSense are supported.
 
-**The library** is a shelf of your cartridges, showing the icon built into each game. Add a `.nds` file once and it uploads in the background while you're already playing. Your other devices then download it from the shelf.
+![Duet on PC with the screens side by side](screenshots/desktop-side-by-side.png)
 
-**Saves** are written to the device the moment the game saves, then synced the way Git does it. Duet checks the version on GitHub before uploading, so it never overwrites anything blindly. If two devices changed the same save while one was offline, it asks which one to keep. While a game is writing, the emulator speeds up so saving doesn't drag.
+**Library** shows cartridges on a shelf using each game's embedded icon. A `.nds` file added on one device is uploaded to the saves repository in the background and becomes available on the others.
 
-**Pairing** gets your other devices connected without typing anything. A connected device shows a QR code. You scan it with your phone, enter a 6-digit code, and the phone is connected. The connection is encrypted inside the link itself and never goes through a server.
+**Saves** are written to IndexedDB as soon as the game saves, then pushed to GitHub. Uploads are checked against the file's current SHA, so a newer save is never overwritten. If two devices have diverged, Duet asks which version to keep. Emulation runs at 4× while the game is writing to shorten save times.
 
-There's also fast-forward, fullscreen and a pop-out window on desktop.
+**Pairing** connects a new device with a QR code and a 6-digit code instead of entering the token manually.
+
+Other features: 2× fast-forward, fullscreen, a pop-out window on desktop, offline support through a service worker, and three color themes.
+
+![Fullscreen on PC with the buttons hidden](screenshots/desktop-fullscreen.png)
 
 ## Getting started
 
+Duet can be used in three ways:
+
+- **Hosted version.** Open the public build at [memeepad.github.io/duet-ds](https://memeepad.github.io/duet-ds/). Nothing to install; start at [step 1](#1-open-duet) below.
+- **Your own GitHub Pages.** Fork the repository and publish it from your account. No build step or tools needed. See [Hosting your own copy](#hosting-your-own-copy).
+- **Locally.** Run it on your own computer with Node.js. See [Running locally](#running-locally).
+
+All three run the same app and use the same setup: a private repository for saves, and pairing for additional devices.
+
 ### 1. Open Duet
 
-Go to **[memeepad.github.io/duet-ds](https://memeepad.github.io/duet-ds/)** on each device you want to play on.
+Open the app on each device you want to play on.
 
 To use it like an app, add it to the home screen: **Share → Add to Home Screen** in Safari, or **⋮ → Add to Home screen** in Chrome. On a PC, use the install icon in the address bar.
 
@@ -36,50 +54,54 @@ Duet stores your cartridges and saves in a repository on your own GitHub account
 2. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new). Under **Repository access**, choose **Only select repositories** and pick your saves repository. Under **Repository permissions → Contents**, choose **Read and write**.
 3. In Duet, click **Connect GitHub**, enter the repository as `username/repository` and paste the token.
 
-You only do this on your first device.
+This is only needed on the first device.
 
 ### 3. Pair your other devices
 
-Typing a long token on a phone is a pain, so you don't have to:
+Other devices are connected from one that's already set up, without entering the token again.
 
-1. On the device that's already connected, open **GitHub connected → Pair a device**. A QR code and a 6-digit code appear.
-2. Scan the QR code with your other device's camera, or use **Copy link** and open the link there.
-3. Enter the 6-digit code. That's it.
+1. On the connected device, open **GitHub connected → Pair a device**.
+2. Scan the QR code with the other device, or open the link from **Copy link** on it.
+3. Enter the 6-digit code shown on the first device.
 
-The connection travels inside the link itself, encrypted with the code. Nothing is sent to a server along the way. If you ever lose a device, pair a new one from one that still works, or create a new token. Your saves stay in the repository either way.
+![Pairing a device with a QR code](screenshots/desktop-pair.png)
+
+The pairing link contains the repository name and token, encrypted with AES-GCM using a key derived from the 6-digit code (PBKDF2). The data is stored in the URL fragment, which browsers never send to a server.
 
 ## Playing
 
-Add a `.nds` file with **Add cartridge**. You can start playing straight away while Duet uploads the game to your saves repository in the background. On your other device, pick the game from the shelf and it downloads.
+Add a `.nds` file with **Add cartridge**. The game starts immediately while the upload runs in the background. On other devices, select it from the shelf to download it.
 
-Save inside the game as usual, then wait for **Synced to GitHub** before you switch devices. If two devices changed the same save, Duet asks which one to keep.
+Save in-game as usual and wait for **Synced to GitHub** before switching devices.
 
-Each game gets its own folder in the saves repository:
+Saves repository layout:
 
 ```text
 cartridges/<game name>--<sha256>/
   cartridge.json
-  the ROM (split into 8 MiB parts if it's large)
+  rom, or 8 MiB parts for larger files
   save.dsv
 duet-cartridge-names.json
 ```
 
 ## Hosting your own copy
 
-Duet can also run from your own GitHub Pages:
+To host Duet from your own GitHub Pages:
 
 1. Fork this repository.
 2. In your fork, go to **Settings → Pages**.
 3. Under **Build and deployment**, set **Source** to **Deploy from a branch**, pick the `main` branch and the `/docs` folder, then click **Save**.
-4. After a minute your copy is live at `https://<your-username>.github.io/duet-ds/`.
+4. The site is published at `https://<your-username>.github.io/duet-ds/`.
 
-It can also run locally with [Node.js](https://nodejs.org/):
+## Running locally
 
-```bash
-node serve.mjs
-```
+Requires [Node.js](https://nodejs.org/). No dependencies to install.
 
-Then open http://127.0.0.1:4786, or double-click `Start-Duet.cmd` on Windows. A local copy is only reachable from that computer.
+1. Download the repository (**Code → Download ZIP**) and extract it.
+2. In that folder, run `node serve.mjs`, or double-click `Start-Duet.cmd` on Windows.
+3. Open http://127.0.0.1:4786.
+
+Keep the server running while you play. A local copy is only reachable from that computer.
 
 ## Project layout
 
@@ -92,8 +114,8 @@ serve.mjs      small local server
 
 ## Limitations
 
-- How well a game runs depends on the game and the device.
-- Clearing the browser's site data removes the connection and any progress that hasn't synced yet. Pair the device again to reconnect.
+- Performance depends on the game and the device.
+- Clearing the browser's site data removes the connection and any unsynced progress. The device has to be paired again.
 
 ## Credits
 
@@ -101,4 +123,4 @@ The emulator core is [DeSmuME](https://desmume.org/), using the WebAssembly buil
 
 Duet is licensed under the GNU GPL v2 or later. See [LICENSE](LICENSE).
 
-Nintendo DS is a trademark of Nintendo. This project isn't affiliated with Nintendo in any way.
+Nintendo DS is a trademark of Nintendo. This project is not affiliated with Nintendo.
